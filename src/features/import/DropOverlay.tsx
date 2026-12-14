@@ -2,7 +2,15 @@ import { ArrowDownToLine } from 'lucide-react'
 import { AnimatePresence, m } from 'motion/react'
 
 /** Full-window hint shown while files are dragged over the app. */
-export function DropOverlay({ visible }: { visible: boolean }) {
+export function DropOverlay({
+  visible,
+  title = 'Déposez vos partitions',
+  hint = 'PDF, PNG ou JPG — plusieurs fichiers à la fois',
+}: {
+  visible: boolean
+  title?: string
+  hint?: string
+}) {
   return (
     <AnimatePresence>
       {visible && (
@@ -29,8 +37,8 @@ export function DropOverlay({ visible }: { visible: boolean }) {
             <div className="flex size-16 items-center justify-center rounded-full bg-fg text-canvas shadow-float">
               <ArrowDownToLine size={26} strokeWidth={1.5} />
             </div>
-            <p className="mt-6 text-xl font-semibold tracking-[-0.02em]">Déposez vos partitions</p>
-            <p className="mt-1.5 text-[15px] text-fg-2">PDF, PNG ou JPG — plusieurs fichiers à la fois</p>
+            <p className="mt-6 text-xl font-semibold tracking-[-0.02em]">{title}</p>
+            <p className="mt-1.5 text-[15px] text-fg-2">{hint}</p>
           </m.div>
         </m.div>
       )}

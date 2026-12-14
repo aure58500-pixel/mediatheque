@@ -1,5 +1,15 @@
-import { useEffect, useRef, useSyncExternalStore, type RefObject } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore, type RefObject } from 'react'
 import { APP_NAME } from './config'
+
+/** Current time, refreshed every `intervalMs` (for “older than…” filters). */
+export function useNow(intervalMs: number): number {
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), intervalMs)
+    return () => window.clearInterval(timer)
+  }, [intervalMs])
+  return now
+}
 
 export function useDocumentTitle(title: string | null | undefined) {
   useEffect(() => {

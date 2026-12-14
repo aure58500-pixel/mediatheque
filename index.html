@@ -3,28 +3,13 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="description" content="Votre bibliothèque personnelle de partitions de guitare." />
+    <meta name="description" content="Portée, votre bibliothèque personnelle." />
+    <meta name="robots" content="noindex" />
     <meta name="color-scheme" content="light dark" />
     <meta name="theme-color" content="#ffffff" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <title>Portée</title>
-    <script>
-      // Applique le thème avant le premier rendu pour éviter tout flash.
-      ;(function () {
-        try {
-          var raw = localStorage.getItem('portee:settings')
-          var theme = raw ? JSON.parse(raw).theme : 'system'
-          var dark =
-            theme === 'dark' ||
-            (theme !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches)
-          var root = document.documentElement
-          root.classList.toggle('dark', dark)
-          root.style.colorScheme = dark ? 'dark' : 'light'
-          var meta = document.querySelector('meta[name="theme-color"]')
-          if (meta) meta.setAttribute('content', dark ? '#000000' : '#ffffff')
-        } catch (e) {}
-      })()
-    </script>
+    <script src="/theme-init.js"></script>
   </head>
   <body>
     <div id="root"></div>

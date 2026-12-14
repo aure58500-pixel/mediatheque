@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { Monitor, Moon, Rabbit, Sun, Turtle } from 'lucide-react'
-import { useEffect, useState, type ReactNode } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
 import { toast } from 'sonner'
 import { PageHeader } from '@/components/PageHeader'
 import { Button } from '@/components/ui/Button'
@@ -32,16 +32,26 @@ import {
 } from '@/lib/settings/store'
 import { useStorage } from '@/lib/storage/context'
 import { describeStorageError } from '@/lib/storage/errors'
+import { exportLibrary, readBackup, restoreLocally } from '@/lib/backup/backup'
+import { useOptionalCloud } from '@/lib/cloud/context'
+import { downloadBlob } from '@/lib/download'
+
+// Loaded only in cloud mode, so the local version never downloads the Firebase SDK.
+const CloudSettingsGroups = lazy(() => import('./CloudSettings').then((module) => ({ default: module.CloudSettingsGroups })))
 
 export function SettingsPage() {
   useDocumentTitle('Paramètres')
   const settings = useSettings()
   const reader = settings.reader
   const finePointer = useMediaQuery('(hover: hover) and (pointer: fine)')
+  const cloud = useOptionalCloud()
 
   return (
     <div className="max-w-3xl space-y-12">
-      <PageHeader title="Paramètres" subtitle="Les préférences sont enregistrées sur cet appareil." />
+      <PageHeader
+        title="Paramètres"
+        subtitle={cloud ? 'Les préférences suivent votre compte sur tous vos appareils.' : 'Les préférences sont enregistrées sur cet appareil.'}
+      />
 
       <Group title="Apparence">
         <Row title="Thème" description="« Automatique » suit le réglage de votre appareil.">
@@ -195,10 +205,26 @@ export function SettingsPage() {
         </div>
       </Group>
 
-      <StorageGroup />
+      {cloud ? (
+        <Suspense fallback={null}>
+          <CloudSettingsGroups />
+        </Suspense>
+      ) : (
+        <>
+          <StorageGroup />
+          <BackupGroup />
+        </>
+      )}
 
       <Group title="À propos">
-        <Row title={APP_NAME} description={`Version ${APP_VERSION} · Vos partitions ne quittent jamais cet appareil.`}>
+        <Row
+          title={APP_NAME}
+          description={
+            cloud
+              ? `Version ${APP_VERSION} · Vos fichiers sont dans votre espace privé Google Cloud (Paris).`
+              : `Version ${APP_VERSION} · Vos partitions ne quittent jamais cet appareil.`
+          }
+        >
           <Button
             variant="ghost"
             size="sm"
@@ -325,7 +351,70 @@ function StorageGroup() {
   )
 }
 
-function Group({ title, children, className }: { title: string; children: ReactNode; className?: string }) {
+/** Local library: portable ZIP backup (export, verified restore) — also the way to move it to the cloud version. */
+function BackupGroup() {
+  const storage = useStorage()
+  const queryClient = useQueryClient()
+  const [busy, setBusy] = useState<string | null>(null)
+  const input = useRef<HTMLInputElement>(null)
+
+  const exportAll = async () => {
+    setBusy('Préparation de la sauvegarde…')
+    try {
+      const blob = await exportLibrary(storage, (done, total) => setBusy(`Sauvegarde ${done} / ${total}…`))
+      downloadBlob(blob, `portee-sauvegarde-${new Date().toISOString().slice(0, 10)}.zip`)
+      toast.success('Sauvegarde téléchargée')
+    } catch (error) {
+      toast.error(describeStorageError(error))
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  const restore = async (file: File) => {
+    setBusy('Vérification de la sauvegarde…')
+    try {
+      const backup = await readBackup(file)
+      const { restored, skipped } = await restoreLocally(storage, backup, (done, total) => setBusy(`Restauration ${done} / ${total}…`))
+      await queryClient.invalidateQueries()
+      toast.success(`${restored} partition${restored > 1 ? 's' : ''} restaurée${restored > 1 ? 's' : ''}${skipped ? `, ${skipped} déjà présente${skipped > 1 ? 's' : ''}` : ''}`)
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : describeStorageError(error))
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  return (
+    <Group title="Sauvegarde">
+      <Row title="Exporter la bibliothèque" description={busy ?? 'Un fichier .zip avec toutes les partitions, miniatures, collections, favoris et positions de lecture.'}>
+        <Button variant="secondary" size="sm" disabled={busy !== null} onClick={() => void exportAll()}>
+          Exporter…
+        </Button>
+      </Row>
+      <Row title="Restaurer une sauvegarde" description="Chaque fichier est vérifié (SHA-256) ; les partitions déjà présentes sont ignorées.">
+        <Button variant="secondary" size="sm" disabled={busy !== null} onClick={() => input.current?.click()}>
+          Choisir le fichier…
+        </Button>
+        <input
+          ref={input}
+          type="file"
+          accept=".zip,application/zip"
+          className="sr-only"
+          tabIndex={-1}
+          aria-hidden
+          onChange={(event) => {
+            const file = event.target.files?.[0]
+            event.target.value = ''
+            if (file) void restore(file)
+          }}
+        />
+      </Row>
+    </Group>
+  )
+}
+
+export function Group({ title, children, className }: { title: string; children: ReactNode; className?: string }) {
   return (
     <section aria-label={title} className={className}>
       <h2 className="mb-3 px-1 text-[13px] font-medium tracking-[0.02em] text-fg-3">{title}</h2>
@@ -334,7 +423,7 @@ function Group({ title, children, className }: { title: string; children: ReactN
   )
 }
 
-function Row({
+export function Row({
   title,
   description,
   children,

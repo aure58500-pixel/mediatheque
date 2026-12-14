@@ -65,3 +65,26 @@ export function formatDuration(totalSeconds: number): string {
 function capitalize(text: string): string {
   return text.charAt(0).toUpperCase() + text.slice(1)
 }
+
+/** Player clock: “4:05”, “1:02:33”. */
+export function formatClock(totalSeconds: number): string {
+  const seconds = Math.max(0, Math.floor(Number.isFinite(totalSeconds) ? totalSeconds : 0))
+  const hours = Math.floor(seconds / 3600)
+  const minutes = Math.floor((seconds % 3600) / 60)
+  const rest = String(seconds % 60).padStart(2, '0')
+  return hours > 0 ? `${hours}:${String(minutes).padStart(2, '0')}:${rest}` : `${minutes}:${rest}`
+}
+
+/** Running time: “1 h 52”, “45 min”. */
+export function formatRuntime(totalSeconds: number): string {
+  const minutes = Math.round(totalSeconds / 60)
+  if (minutes < 60) return `${minutes}${NBSP}min`
+  const hours = Math.floor(minutes / 60)
+  const rest = minutes % 60
+  return rest === 0 ? `${hours}${NBSP}h` : `${hours}${NBSP}h${NBSP}${String(rest).padStart(2, '0')}`
+}
+
+/** Transfer speed: “8,4 Mo/s”. */
+export function formatTransferRate(bytesPerSecond: number): string {
+  return `${formatBytes(bytesPerSecond)}/s`
+}

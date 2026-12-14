@@ -80,6 +80,14 @@ export function resetSettings() {
   persist(DEFAULT_SETTINGS)
 }
 
+/** Applies settings received from another device (cloud mode). */
+export function replaceSettings(value: unknown) {
+  const next = sanitize(value)
+  if (JSON.stringify(next) === JSON.stringify(current)) return
+  setCurrent(next)
+  persist(next)
+}
+
 export function clampSpeed(value: number): number {
   const stepped = Math.round(value / SPEED_STEP) * SPEED_STEP
   return Math.min(SPEED_MAX, Math.max(SPEED_MIN, stepped))

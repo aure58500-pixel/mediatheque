@@ -7,6 +7,7 @@ import { Spinner } from '@/components/ui/Feedback'
 import { useImport } from '@/features/import/context'
 import { filterScores, sortScores } from '@/features/scores/filters'
 import { ScoreCollectionView } from '@/features/scores/ScoreViews'
+import { isCloudMode } from '@/lib/cloud/config'
 import { useCollections } from '@/lib/data/collections'
 import { useScores } from '@/lib/data/scores'
 import { formatScoreCount } from '@/lib/format'
@@ -16,8 +17,11 @@ import { updateSettings } from '@/lib/settings/store'
 import { LibraryToolbar } from './LibraryToolbar'
 import { useLibraryParams } from './useLibraryParams'
 
+// In the cloud médiathèque, this page is the “Partitions” category.
+const TITLE = isCloudMode ? 'Partitions' : 'Bibliothèque'
+
 export function LibraryPage() {
-  useDocumentTitle('Bibliothèque')
+  useDocumentTitle(TITLE)
   const { openImport } = useImport()
   const { data: scores = [], isPending } = useScores()
   const { data: collections = [] } = useCollections()
@@ -33,7 +37,7 @@ export function LibraryPage() {
   return (
     <div className="space-y-8">
       <PageHeader
-        title="Bibliothèque"
+        title={TITLE}
         subtitle={
           isPending
             ? '\u00a0'
@@ -59,7 +63,7 @@ export function LibraryPage() {
         <EmptyState
           size="lg"
           icon={<Library strokeWidth={1.5} />}
-          title="Votre bibliothèque est vide"
+          title={isCloudMode ? 'Aucune partition' : 'Votre bibliothèque est vide'}
           description="Importez des partitions au format PDF, PNG ou JPG. Elles s’afficheront ici avec un aperçu de leur première page."
           actions={
             <Button size="lg" onClick={() => openImport()}>

@@ -9,9 +9,8 @@ export { StorageError, describeStorageError, isQuotaError } from './errors'
 const DATABASE_NAME = 'portee'
 
 /**
- * Single place where the storage backend is chosen.
- * To plug a server later, return an implementation of `LibraryStorage`
- * that calls the API (and, for instance, an S3 `BlobStore`) from here.
+ * Storage of the local edition (this browser). The cloud edition provides
+ * `CloudScoreStorage` through `StorageProvider` instead (lib/cloud/session.tsx).
  */
 export function createLibraryStorage(): LibraryStorage {
   const db = openPorteeDatabase(DATABASE_NAME)

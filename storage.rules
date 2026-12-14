@@ -1,0 +1,82 @@
+rules_version = '2';
+
+// Portée — Cloud Storage security rules.
+//
+// The bucket is private (uniform bucket-level access, public access prevention):
+// these rules only govern the Firebase endpoint used by the web application.
+// Each user reaches only users/{uid}/…, with a verified email and the `portee`
+// access claim. Signed URLs (video and audio playback, downloads) are issued by
+// the getMediaUrls function after the same checks.
+
+service firebase.storage {
+  match /b/{bucket}/o {
+
+    function hasAccess() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.portee == true;
+    }
+
+    function isOwner(uid) {
+      return hasAccess() && request.auth.uid == uid;
+    }
+
+    function mediaDoc(uid, mediaId) {
+      return firestore.get(/databases/(default)/documents/users/$(uid)/media/$(mediaId));
+    }
+
+    // Original files: only for an import prepared by the prepareUpload
+    // function, with exactly the declared size and MIME type, once.
+    match /users/{uid}/{folder}/{mediaId}/{fileName} {
+      allow read: if isOwner(uid);
+      allow create: if isOwner(uid)
+        && folder in ['movies', 'series', 'music', 'books', 'audiobooks', 'scores', 'photos', 'videos', 'documents']
+        && fileName.matches('original[.][a-z0-9]{1,8}')
+        && mediaDoc(uid, mediaId).data.status == 'uploading'
+        && mediaDoc(uid, mediaId).data.storagePath == ('users/' + uid + '/' + folder + '/' + mediaId + '/' + fileName)
+        && request.resource.size == mediaDoc(uid, mediaId).data.file.size
+        && request.resource.contentType == mediaDoc(uid, mediaId).data.file.type;
+      allow update, delete: if false;
+    }
+
+    // Posters, covers and first pages (small images generated in the browser).
+    match /users/{uid}/thumbnails/{name} {
+      allow read: if isOwner(uid);
+      allow create, update: if isOwner(uid)
+        && name.matches('[A-Za-z0-9_-]{1,80}[.]webp')
+        && request.resource.size <= 1 * 1024 * 1024
+        && request.resource.contentType.matches('image/(webp|jpeg|png)');
+      allow delete: if false;
+    }
+
+    // Subtitles converted to WebVTT in the browser (SRT files are converted before upload).
+    match /users/{uid}/subtitles/{mediaId}/{name} {
+      allow read: if isOwner(uid);
+      allow create, update: if isOwner(uid)
+        && name.matches('[A-Za-z0-9_-]{1,64}[.]vtt')
+        && request.resource.size <= 2 * 1024 * 1024
+        && request.resource.contentType == 'text/vtt'
+        && mediaDoc(uid, mediaId).data.status in ['uploading', 'ready'];
+      allow delete: if false;
+    }
+
+    // Metadata exports (JSON backups made from the Settings page).
+    match /users/{uid}/metadata/{name} {
+      allow read: if isOwner(uid);
+      allow create: if isOwner(uid)
+        && name.matches('[A-Za-z0-9_.-]{1,100}[.]json')
+        && request.resource.size <= 50 * 1024 * 1024
+        && request.resource.contentType == 'application/json';
+      allow update, delete: if false;
+    }
+
+    // Converted videos and anything else written by the server: read-only for the owner.
+    match /users/{uid}/{allPaths=**} {
+      allow read: if isOwner(uid);
+    }
+
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}
