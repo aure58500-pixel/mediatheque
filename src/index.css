@@ -1,0 +1,264 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/inter/opsz.css';
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/*
+ * Design tokens.
+ * The default Tailwind palette is removed on purpose: the interface only uses
+ * the monochrome tokens below, so no colour can slip in by accident.
+ */
+@theme {
+  --color-*: initial;
+  --color-white: #ffffff;
+  --color-black: #000000;
+
+  --font-sans:
+    'Inter Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue',
+    Arial, sans-serif;
+  --font-mono: ui-monospace, 'SF Mono', 'JetBrains Mono', Menlo, Consolas, monospace;
+
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out-soft: cubic-bezier(0.65, 0, 0.35, 1);
+
+  --shadow-hairline: 0 0 0 1px var(--line);
+  --shadow-soft: 0 1px 2px rgb(0 0 0 / 0.04), 0 4px 16px -4px rgb(0 0 0 / 0.08);
+  --shadow-float: 0 1px 2px rgb(0 0 0 / 0.06), 0 12px 32px -8px rgb(0 0 0 / 0.18);
+  --shadow-paper: 0 1px 2px rgb(0 0 0 / 0.06), 0 6px 24px -6px rgb(0 0 0 / 0.12);
+
+  --animate-fade-in: fade-in 0.24s var(--ease-out-soft) both;
+
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+}
+
+@theme inline {
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-subtle: var(--subtle);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-fg: var(--fg);
+  --color-fg-2: var(--fg-2);
+  --color-fg-3: var(--fg-3);
+  --color-backdrop: var(--backdrop);
+  --color-overlay: var(--overlay);
+  --color-paper: #ffffff;
+}
+
+:root {
+  --canvas: #ffffff;
+  --surface: #fafafa;
+  --subtle: #f4f4f4;
+  --muted: #ebebeb;
+  --line: #ececec;
+  --line-strong: #dcdcdc;
+  --fg: #0a0a0a;
+  --fg-2: #575757;
+  --fg-3: #737373;
+  --backdrop: #f2f2f2;
+  --overlay: rgb(10 10 10 / 0.28);
+  --glass: rgb(255 255 255 / 0.82);
+  --glass-strong: rgb(255 255 255 / 0.95);
+  color-scheme: light;
+}
+
+.dark {
+  --canvas: #000000;
+  --surface: #0a0a0a;
+  --subtle: #141414;
+  --muted: #1f1f1f;
+  --line: #1f1f1f;
+  --line-strong: #2f2f2f;
+  --fg: #f4f4f4;
+  --fg-2: #a6a6a6;
+  --fg-3: #858585;
+  --backdrop: #000000;
+  --overlay: rgb(0 0 0 / 0.6);
+  --glass: rgb(16 16 16 / 0.82);
+  --glass-strong: rgb(18 18 18 / 0.95);
+  --shadow-soft: 0 0 0 1px rgb(255 255 255 / 0.04), 0 8px 24px -8px rgb(0 0 0 / 0.8);
+  --shadow-float: 0 0 0 1px rgb(255 255 255 / 0.06), 0 16px 40px -8px rgb(0 0 0 / 0.9);
+  --shadow-paper: 0 0 0 1px rgb(255 255 255 / 0.04), 0 8px 28px -6px rgb(0 0 0 / 0.9);
+  color-scheme: dark;
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    @apply bg-canvas text-fg font-sans antialiased;
+    min-height: 100dvh;
+  }
+
+  ::selection {
+    background: color-mix(in srgb, var(--fg) 16%, transparent);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--fg);
+    outline-offset: 2px;
+  }
+
+  :focus:not(:focus-visible) {
+    outline: none;
+  }
+
+  button,
+  [role='button'] {
+    cursor: pointer;
+  }
+
+  button:disabled {
+    cursor: default;
+  }
+
+  input::placeholder {
+    color: var(--fg-3);
+    opacity: 1;
+  }
+
+  /* Discreet, monochrome scrollbars. */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--line-strong) transparent;
+  }
+
+  /* Keep the native number input tidy. */
+  input[type='number']::-webkit-inner-spin-button,
+  input[type='number']::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+  input[type='number'] {
+    -moz-appearance: textfield;
+    appearance: textfield;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+@utility glass {
+  background-color: var(--glass);
+  -webkit-backdrop-filter: saturate(1.4) blur(20px);
+  backdrop-filter: saturate(1.4) blur(20px);
+}
+
+/* Reader controls sit on top of the score: they must stay perfectly legible. */
+@utility glass-strong {
+  background-color: var(--glass-strong);
+  -webkit-backdrop-filter: saturate(1.4) blur(24px);
+  backdrop-filter: saturate(1.4) blur(24px);
+}
+
+@utility tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+@utility pb-safe {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+@utility pt-safe {
+  padding-top: env(safe-area-inset-top);
+}
+
+/* Hover-only affordances: revealed on hover/focus with a mouse, always visible on touch screens. */
+@custom-variant can-hover {
+  @media (hover: hover) and (pointer: fine) {
+    @slot;
+  }
+}
+
+/* Menus, popovers and tooltips (Radix sets data-state on open/close). */
+@layer components {
+  .pop-in[data-state='open'],
+  .pop-in[data-state='delayed-open'],
+  .pop-in[data-state='instant-open'] {
+    animation: pop-in 0.16s var(--ease-out-soft);
+  }
+  .pop-in[data-state='closed'] {
+    animation: pop-out 0.12s ease-in forwards;
+  }
+}
+
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes pop-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: scale(0.98);
+  }
+}
+
+/*
+ * Reader geometry. Page positions are computed in CSS from a single scale
+ * variable (--s), so zooming only updates one property, without re-rendering.
+ * The same formulas live in src/features/reader/layout.ts.
+ */
+@layer components {
+  .reader-scroller {
+    scrollbar-gutter: stable;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .reader-content {
+    position: relative;
+    width: max(100%, calc(var(--maxw) * var(--s) * 1px + var(--padx) * 2px));
+    height: calc(
+      (var(--pad-top) + var(--pad-bottom) + (var(--n) - 1) * var(--gap)) * 1px + var(--total-h) * var(--s) * 1px
+    );
+  }
+
+  .reader-page {
+    position: absolute;
+    left: 0;
+    right: 0;
+    margin-inline: auto;
+    width: calc(var(--w) * var(--s) * 1px);
+    height: calc(var(--h) * var(--s) * 1px);
+    top: calc((var(--pad-top) + var(--i) * var(--gap)) * 1px + var(--c) * var(--s) * 1px);
+    border-radius: 2px;
+    box-shadow: var(--shadow-paper);
+    contain: strict;
+  }
+}
