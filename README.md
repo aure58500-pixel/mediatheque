@@ -4,6 +4,8 @@ Bibliothèque personnelle de partitions de guitare : importer des PDF et des ima
 
 Version 1.0 — application web locale : aucun compte, aucun serveur, aucun service cloud. Les fichiers restent dans le navigateur de l’appareil (IndexedDB).
 
+**Essayer en ligne : [aure58500-pixel.github.io/mediatheque](https://aure58500-pixel.github.io/mediatheque/)** (GitHub Pages). Les partitions importées sur ce site restent dans votre navigateur : elles ne sont envoyées nulle part.
+
 ---
 
 ## Sommaire
@@ -191,7 +193,18 @@ Les collections ne référencent aujourd’hui que des partitions (`collectionId
 - **Retour vers `index.html`** pour les adresses inconnues (application monopage) : sans cette règle, recharger `/bibliotheque` renvoie une erreur 404. `npm run preview` le fait déjà.
 - **HTTPS** (voir [Démarrage](#démarrage)).
 
-Pour servir le site dans un sous-dossier (`https://exemple.fr/partitions/`), définir `base: '/partitions/'` dans `vite.config.ts`. Les ressources de PDF.js (`dist/pdfjs/` : polices standard, CMaps, décodeurs WebAssembly) suivent automatiquement.
+### GitHub Pages
+
+Le site public est à l’adresse `https://aure58500-pixel.github.io/mediatheque/`. Le workflow [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml) le reconstruit et le publie à chaque modification de `main` (source « GitHub Actions » dans Settings → Pages). Chaque pull request est vérifiée (TypeScript, lint, build) sans être publiée.
+
+Il faut toujours publier le **build** (`dist/`), jamais les fichiers du dépôt tels quels : le `index.html` du dépôt pointe vers `/src/main.tsx`, que le navigateur ne sait pas exécuter, ce qui donne un écran blanc.
+
+GitHub Pages impose deux adaptations, activées par la variable `GITHUB_PAGES=true` au moment du build :
+
+- **Sous-chemin** : le site vit sous `/mediatheque/`. La base Vite devient `/<nom du dépôt>/` (lue dans `GITHUB_REPOSITORY`, fournie par GitHub Actions, `mediatheque` par défaut). Le routeur, les ressources, le worker et les fichiers de PDF.js utilisent tous cette base.
+- **Liens directs** : GitHub Pages ne sait pas renvoyer les adresses inconnues vers `index.html`. Le build publie donc aussi `index.html` sous le nom `404.html` : ouvrir ou recharger `/mediatheque/bibliotheque` démarre l’application normalement.
+
+Pour un autre sous-dossier ou un domaine personnalisé, `BASE_PATH` remplace la base calculée (`BASE_PATH=/` pour un domaine à la racine). Les données IndexedDB sont propres à chaque origine : la bibliothèque créée sur `localhost` n’apparaît pas sur le site en ligne, et inversement.
 
 ---
 
