@@ -268,7 +268,7 @@ function canvasToBlob(canvas: HTMLCanvasElement, type: string, quality: number):
 }
 
 /** WebP where supported (smaller), JPEG otherwise (Safari cannot encode WebP). */
-async function canvasToImage(canvas: HTMLCanvasElement): Promise<Blob> {
+export async function canvasToImage(canvas: HTMLCanvasElement): Promise<Blob> {
   const webp = await canvasToBlob(canvas, 'image/webp', 0.86)
   if (webp && webp.type === 'image/webp') return webp
   const jpeg = await canvasToBlob(canvas, 'image/jpeg', 0.9)
@@ -276,7 +276,7 @@ async function canvasToImage(canvas: HTMLCanvasElement): Promise<Blob> {
   throw new ImportFileError('unknown')
 }
 
-function releaseCanvas(canvas: HTMLCanvasElement) {
+export function releaseCanvas(canvas: HTMLCanvasElement) {
   // Frees the backing store immediately (important on iOS).
   canvas.width = 0
   canvas.height = 0

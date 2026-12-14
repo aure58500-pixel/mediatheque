@@ -17,6 +17,13 @@ import { getStorage } from 'firebase-admin/storage'
 import { logger, setGlobalOptions } from 'firebase-functions'
 import { HttpsError, type CallableRequest } from 'firebase-functions/https'
 
+// Deployed functions run as a dedicated service account holding only the roles
+// they need (created by infra/setup-gcp.sh), not as the broad default compute
+// account. FUNCTIONS_SERVICE_ACCOUNT overrides the name; the emulator ignores it.
+const project = process.env.GCLOUD_PROJECT ?? ''
+const deployed = process.env.FUNCTIONS_EMULATOR !== 'true' && project !== '' && !project.startsWith('demo-')
+const serviceAccount = process.env.FUNCTIONS_SERVICE_ACCOUNT || (deployed ? `portee-functions@${project}.iam.gserviceaccount.com` : '')
+
 // Here rather than in index.ts: ES modules evaluate their imports first, and
 // every function module imports this file before declaring its functions.
 setGlobalOptions({
@@ -26,6 +33,7 @@ setGlobalOptions({
   // Hard ceiling on parallel instances: caps the cost of any runaway client.
   maxInstances: 3,
   concurrency: 40,
+  ...(serviceAccount ? { serviceAccount } : {}),
 })
 
 initializeApp()
@@ -105,9 +113,22 @@ export function asRecord(value: unknown, name = 'requête'): Record<string, unkn
   return value as Record<string, unknown>
 }
 
+/** Replaces control characters (keeps line breaks and tabs when asked). */
+export function stripControlCharacters(value: string, keepLineBreaks = false): string {
+  let out = ''
+  for (const char of value) {
+    const code = char.charCodeAt(0)
+    const control = code < 32 || code === 127
+    if (!control) out += char
+    else if (keepLineBreaks && (code === 9 || code === 10 || code === 13)) out += char
+    else out += ' '
+  }
+  return out
+}
+
 export function asString(value: unknown, name: string, max: number, { allowEmpty = false } = {}): string {
   if (typeof value !== 'string') invalid(`${name} invalide.`)
-  const clean = value.replace(/[\u0000-\u001f\u007f]/g, ' ').trim()
+  const clean = stripControlCharacters(value).trim()
   if (!allowEmpty && !clean) invalid(`${name} vide.`)
   if (clean.length > max) invalid(`${name} trop long.`)
   return clean

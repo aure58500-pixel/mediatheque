@@ -287,7 +287,8 @@ export const getMediaUrls = onCall(callableOptions, async (request) => {
     return {
       id: asId(item.id),
       purpose: purpose as UrlPurpose,
-      trackId: item.trackId === undefined ? null : asId(item.trackId, 'piste'),
+      // The callable SDK sends omitted optional fields as null.
+      trackId: item.trackId === undefined || item.trackId === null ? null : asId(item.trackId, 'piste'),
       variant: item.variant === 'converted' ? ('converted' as const) : ('original' as const),
     }
   })

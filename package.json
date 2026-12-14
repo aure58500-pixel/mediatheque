@@ -20,7 +20,8 @@
     "test": "npm --prefix functions run build && firebase emulators:exec --only auth,firestore,storage,functions --project demo-portee \"vitest run\"",
     "test:rules": "firebase emulators:exec --only firestore,storage --project demo-portee \"vitest run tests/rules\"",
     "access": "node scripts/access.mjs",
-    "costs": "node infra/costs/estimate.mjs"
+    "costs": "node infra/costs/estimate.mjs",
+    "test:e2e": "node tests/e2e/run.mjs"
   },
   "dependencies": {
     "@fontsource-variable/inter": "^5.3.2",
@@ -45,6 +46,7 @@
   },
   "devDependencies": {
     "@firebase/rules-unit-testing": "^6.0.0",
+    "@playwright/test": "^1.66.0",
     "@tailwindcss/vite": "^4.3.5",
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.3",

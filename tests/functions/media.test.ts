@@ -207,8 +207,9 @@ describe('import, playback and deletion', () => {
   })
 
   it('serves the file through a URL that honours HTTP Range requests', async () => {
+    // Optional fields arrive as null from the web SDK (undefined is encoded as null).
     const { urls } = await alice.call<{ urls: Array<{ url: string; expiresAt: number }> }>('getMediaUrls', {
-      requests: [{ id: mediaId, purpose: 'stream' }],
+      requests: [{ id: mediaId, purpose: 'stream', trackId: null, variant: null }],
     })
     expect(urls[0].expiresAt).toBeGreaterThan(Date.now())
     const response = await fetch(urls[0].url, { headers: { Range: 'bytes=1000-1999' } })

@@ -10,6 +10,8 @@ lerna-debug.log*
 node_modules
 dist
 dist-ssr
+dist-*/
+playwright-report/
 *.local
 
 # Firebase / Google Cloud (generated files, emulator data, local overrides)
@@ -36,3 +38,6 @@ test-results/
 *.njsproj
 *.sln
 *.sw?
+
+# Tests de bout en bout (configuration générée par tests/e2e/run.mjs)
+firebase.e2e.json

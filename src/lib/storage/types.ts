@@ -1,10 +1,10 @@
 /**
  * Storage contracts.
  *
- * The interface components only talk to `LibraryStorage`. The current
- * implementation keeps everything in IndexedDB, but the same contract can be
- * backed by a REST/GraphQL API for metadata and an S3-compatible bucket for the
- * files (see `BlobStore`), without touching the UI.
+ * The score pages only talk to `LibraryStorage`. Two implementations exist:
+ * IndexedDB in the browser (local edition, GitHub Pages) and Firestore + Cloud
+ * Storage (cloud edition, `lib/cloud/CloudScoreStorage.ts`), without any change
+ * to the interface.
  */
 
 export type ScoreKind = 'pdf' | 'image'
@@ -107,7 +107,7 @@ export interface LibraryStorage {
 }
 
 /**
- * Binary object storage, addressed by S3-like keys
+ * Binary object storage of the local edition, addressed by object keys
  * (`scores/<id>/original`, `scores/<id>/thumbnail`).
  */
 export interface BlobStore {

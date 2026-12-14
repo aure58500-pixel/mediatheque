@@ -1,7 +1,7 @@
 import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vitest/config'
 
-// Tests run against the Firebase emulators (see `npm run test:emulators`):
+// Tests run against the Firebase emulators (`npm test`, `npm run test:rules`):
 // never against a real project.
 export default defineConfig({
   resolve: {

@@ -5,7 +5,7 @@
   "type": "module",
   "main": "lib/index.js",
   "engines": {
-    "node": "22"
+    "node": "24"
   },
   "scripts": {
     "prebuild": "node ./scripts/sync-shared.mjs",
@@ -18,7 +18,7 @@
     "firebase-functions": "7.4.0"
   },
   "devDependencies": {
-    "@types/node": "^22.19.0",
+    "@types/node": "^24.19.5",
     "typescript": "~7.0.2"
   }
 }

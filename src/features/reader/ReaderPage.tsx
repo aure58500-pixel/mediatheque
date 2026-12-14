@@ -46,7 +46,8 @@ export function ReaderPage() {
   return <Reader key={score.id} score={score} onBack={goBack} />
 }
 
-function Reader({ score, onBack }: { score: Score; onBack: () => void }) {
+/** PDF / image reader; also used by the cloud library for books and documents. */
+export function Reader({ score, onBack }: { score: Score; onBack: () => void }) {
   const prefs = useSettings((settings) => settings.reader)
   // Values captured when the score is opened; later saves must not move the view.
   const [initial] = useState<ReaderInitialState>(() => {
@@ -97,7 +98,7 @@ function Reader({ score, onBack }: { score: Score; onBack: () => void }) {
   )
 }
 
-function ReaderFrame({
+export function ReaderFrame({
   onBack,
   title,
   artist,
@@ -144,7 +145,7 @@ function LoadingPage({ thumbnailUrl, aspectRatio }: { thumbnailUrl: string | nul
   )
 }
 
-function ReaderMessage({ title, message, action }: { title: string; message: string; action?: ReactNode }) {
+export function ReaderMessage({ title, message, action }: { title: string; message: string; action?: ReactNode }) {
   return (
     <div className="flex max-w-sm flex-col items-center text-center animate-fade-in" role="alert">
       <span className="flex size-14 items-center justify-center rounded-full text-fg-2 ring-1 ring-line-strong ring-inset">

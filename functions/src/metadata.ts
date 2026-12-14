@@ -3,6 +3,7 @@
  * file (extracted from tags, EXIF, PDF/EPUB or video headers). Anything not
  * listed here is dropped; every value is type- and size-checked.
  */
+import { stripControlCharacters } from './core.js'
 import { LIMITS } from './shared/kinds.js'
 
 type Sanitizer = (value: unknown) => unknown
@@ -10,12 +11,12 @@ type Sanitizer = (value: unknown) => unknown
 const text =
   (max: number): Sanitizer =>
   (value) =>
-    typeof value === 'string' ? value.replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, max) || null : null
+    typeof value === 'string' ? stripControlCharacters(value).trim().slice(0, max) || null : null
 
 const multiline =
   (max: number): Sanitizer =>
   (value) =>
-    typeof value === 'string' ? value.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, '').trim().slice(0, max) || null : null
+    typeof value === 'string' ? stripControlCharacters(value, true).trim().slice(0, max) || null : null
 
 const int =
   (min: number, max: number): Sanitizer =>

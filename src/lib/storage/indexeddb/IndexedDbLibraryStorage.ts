@@ -18,7 +18,7 @@ const MAX_COLLECTION_NAME = 80
 
 /**
  * Metadata lives in IndexedDB object stores; binary files go through a
- * `BlobStore`, which can be swapped for an S3-compatible implementation.
+ * `BlobStore` (Blobs, or raw bytes where the browser refuses Blobs).
  */
 export class IndexedDbLibraryStorage implements LibraryStorage {
   private readonly db: Promise<PorteeDatabase>

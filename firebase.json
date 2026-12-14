@@ -14,7 +14,7 @@
           { "key": "Strict-Transport-Security", "value": "max-age=31536000; includeSubDomains" },
           {
             "key": "Content-Security-Policy",
-            "value": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://apis.google.com https://www.gstatic.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.googleusercontent.com https://firebasestorage.googleapis.com https://storage.googleapis.com; font-src 'self' data:; media-src 'self' blob: https://storage.googleapis.com https://firebasestorage.googleapis.com; connect-src 'self' blob: https://*.googleapis.com https://*.cloudfunctions.net https://*.run.app https://storage.googleapis.com https://firebasestorage.googleapis.com; frame-src 'self' blob: https://*.firebaseapp.com https://*.web.app https://accounts.google.com https://apis.google.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests"
+            "value": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://apis.google.com https://www.gstatic.com; style-src 'self' 'unsafe-inline' blob:; img-src 'self' data: blob: https://*.googleusercontent.com https://firebasestorage.googleapis.com https://storage.googleapis.com; font-src 'self' data: blob:; media-src 'self' blob: https://storage.googleapis.com https://firebasestorage.googleapis.com; connect-src 'self' blob: https://*.googleapis.com https://apis.google.com https://*.cloudfunctions.net https://*.run.app https://storage.googleapis.com https://firebasestorage.googleapis.com; frame-src 'self' blob: https://*.firebaseapp.com https://*.web.app https://accounts.google.com https://apis.google.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests"
           }
         ]
       },
@@ -45,7 +45,7 @@
     {
       "source": "functions",
       "codebase": "portee",
-      "runtime": "nodejs22",
+      "runtime": "nodejs24",
       "ignore": ["node_modules", ".git", "src", "scripts", "*.log", "tsconfig.json"],
       "predeploy": ["npm --prefix \"$RESOURCE_DIR\" run build"]
     }

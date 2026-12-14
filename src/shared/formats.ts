@@ -136,6 +136,30 @@ function indexOfAscii(bytes: Uint8Array, needle: string, from = 0, to = bytes.le
 const extensionOf = (fileName: string | undefined): string =>
   fileName && fileName.includes('.') ? fileName.slice(fileName.lastIndexOf('.') + 1).toLowerCase() : ''
 
+const EXTENSION_ALIASES: Readonly<Record<string, FormatId>> = {
+  jpe: 'jpeg',
+  jpeg: 'jpeg',
+  tif: 'tiff',
+  heif: 'heic',
+  ts: 'mpegts',
+  md: 'text',
+  markdown: 'text',
+  csv: 'text',
+  doc: 'msoffice',
+  xls: 'msoffice',
+  ppt: 'msoffice',
+}
+
+/**
+ * Format announced by the file name alone. Only used to warn about a
+ * misleading extension: validation always relies on `sniffFormat`.
+ */
+export function formatFromExtension(fileName: string | undefined): FormatId | null {
+  const extension = extensionOf(fileName)
+  if (!extension) return null
+  return EXTENSION_ALIASES[extension] ?? Object.values(FORMATS).find((entry) => entry.extension === extension)?.id ?? null
+}
+
 /** ISO base media file format (MP4, MOV, M4A, HEIC, AVIF…): decided by the `ftyp` brands. */
 function sniffIsoBmff(bytes: Uint8Array, extension: string): FormatId | null {
   if (ascii(bytes, 4, 4) !== 'ftyp') return null
