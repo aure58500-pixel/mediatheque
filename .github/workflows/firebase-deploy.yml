@@ -1,0 +1,61 @@
+# Publication du site (Firebase Hosting) depuis GitHub, sans aucune clé :
+# GitHub prouve son identité à Google Cloud (fédération d’identité OIDC), et le
+# compte « portee-deploy » ne peut que publier le site (pas les fonctions, les
+# règles de sécurité ni les données). Créé par infra/setup-gcp.sh avec
+# GITHUB_REPOSITORY ; les variables GCP_* se règlent dans Settings → Secrets
+# and variables → Actions → Variables.
+#
+# Lancement manuel uniquement (onglet Actions) : le site GitHub Pages reste en
+# place tant que la version Google Cloud n’est pas validée. Le backend se
+# déploie avec infra/deploy.sh par le propriétaire du projet.
+name: Publication Firebase Hosting
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: firebase-hosting
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Build et publication du site
+    if: vars.GCP_PROJECT_ID != '' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment:
+      name: firebase-hosting
+      url: https://${{ vars.GCP_PROJECT_ID }}.web.app
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Installation des dépendances
+        run: npm ci
+
+      - name: Vérifications
+        run: |
+          npx tsc -b
+          npm run lint
+
+      - name: Identité Google Cloud (fédération, sans clé)
+        uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOY_SERVICE_ACCOUNT }}
+
+      - name: Build de l’édition cloud
+        run: |
+          node infra/web-config.mjs "${{ vars.GCP_PROJECT_ID }}"
+          npx vite build --mode production
+          if grep -RIlE 'PRIVATE KEY|"private_key"|client_secret' dist; then exit 1; fi
+
+      - name: Publication
+        run: npx firebase deploy --project "${{ vars.GCP_PROJECT_ID }}" --only hosting --non-interactive

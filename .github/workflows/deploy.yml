@@ -1,9 +1,14 @@
 # Vérifie chaque modification et publie le site sur GitHub Pages.
 #
-# - Pull request : vérification TypeScript, lint et build (rien n’est publié).
+# - Pull request : vérification TypeScript (application et backend), lint,
+#   build, et tests des règles de sécurité et des fonctions sur les émulateurs
+#   Firebase (projet fictif demo-portee : aucune ressource Google Cloud n’est
+#   contactée). Rien n’est publié.
 # - Push sur main (ou lancement manuel) : mêmes vérifications, puis publication
 #   du build sur GitHub Pages (Settings → Pages → Source : « GitHub Actions »).
 #
+# Le site GitHub Pages est l’édition locale (sans configuration Firebase) :
+# il reste en place tant que la version Google Cloud n’est pas validée.
 # Seul le dossier dist/ produit par Vite est publié : les fichiers du dépôt
 # tels quels donneraient un écran blanc (index.html pointe vers /src/main.tsx).
 name: Build et déploiement
@@ -32,9 +37,14 @@ jobs:
         with:
           node-version: 24
           cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            functions/package-lock.json
 
       - name: Installation des dépendances
-        run: npm ci
+        run: |
+          npm ci
+          npm ci --prefix functions
 
       - name: Vérification TypeScript
         run: npm run typecheck
@@ -52,9 +62,42 @@ jobs:
         with:
           path: dist
 
+  tests:
+    name: Règles de sécurité et fonctions (émulateurs)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            functions/package-lock.json
+
+      # Les émulateurs Firestore et Storage sont des programmes Java.
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: actions/cache@v6
+        with:
+          path: ~/.cache/firebase/emulators
+          key: firebase-emulators-${{ hashFiles('package-lock.json') }}
+
+      - name: Installation des dépendances
+        run: |
+          npm ci
+          npm ci --prefix functions
+
+      - name: Tests sur émulateurs
+        run: npm test
+
   deploy:
     name: Publication sur GitHub Pages
-    needs: build
+    needs: [build, tests]
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:

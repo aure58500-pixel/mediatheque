@@ -1,0 +1,27 @@
+[
+  {
+    "origin": ["https://__PROJECT_ID__.web.app", "https://__PROJECT_ID__.firebaseapp.com"],
+    "method": ["GET", "HEAD", "POST", "PUT"],
+    "responseHeader": [
+      "Authorization",
+      "Content-Type",
+      "Content-Length",
+      "Content-Range",
+      "Content-Disposition",
+      "Range",
+      "ETag",
+      "X-Firebase-Storage-Version",
+      "X-Firebase-GMPID",
+      "X-Goog-Upload-Command",
+      "X-Goog-Upload-Protocol",
+      "X-Goog-Upload-Offset",
+      "X-Goog-Upload-URL",
+      "X-Goog-Upload-Status",
+      "X-Goog-Upload-Chunk-Granularity",
+      "X-Goog-Upload-Size-Received",
+      "X-Goog-Upload-Header-Content-Length",
+      "X-Goog-Upload-Header-Content-Type"
+    ],
+    "maxAgeSeconds": 3600
+  }
+]

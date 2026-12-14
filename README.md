@@ -1,244 +1,168 @@
 # Portée
 
-Bibliothèque personnelle de partitions de guitare : importer des PDF et des images, les organiser, et les lire pendant que l’on joue (défilement automatique, zoom, plein écran, reprise à la dernière position).
+Médiathèque personnelle et privée : films, séries, musique, albums et playlists, livres numériques, livres audio, partitions, photos, vidéos personnelles et documents, sur ordinateur, tablette et téléphone.
 
-Version 1.0 — application web locale : aucun compte, aucun serveur, aucun service cloud. Les fichiers restent dans le navigateur de l’appareil (IndexedDB).
+Un seul code, deux éditions :
 
-**Essayer en ligne : [aure58500-pixel.github.io/mediatheque](https://aure58500-pixel.github.io/mediatheque/)** (GitHub Pages). Les partitions importées sur ce site restent dans votre navigateur : elles ne sont envoyées nulle part.
+| | Édition cloud (Google Cloud) | Édition locale (GitHub Pages) |
+| --- | --- | --- |
+| Contenus | toutes les catégories | partitions (PDF, images) |
+| Fichiers | bucket Cloud Storage privé à Paris | navigateur de l’appareil (IndexedDB) |
+| Comptes | connexion Google, accès sur liste d’autorisation | aucun |
+| Synchronisation | entre tous vos appareils | aucune |
+| Adresse | `https://<projet>.web.app` après déploiement | [aure58500-pixel.github.io/mediatheque](https://aure58500-pixel.github.io/mediatheque/) |
+
+L’édition est choisie au moment du build : la configuration Firebase présente (`VITE_FIREBASE_*`) donne l’édition cloud, sinon l’édition locale. Le site GitHub Pages reste en place tant que la version Google Cloud n’est pas validée.
+
+**État** : l’édition cloud est développée et testée de bout en bout sur les émulateurs Firebase. Elle n’est **pas encore déployée** : la mise en production demande votre compte Google et l’activation de la facturation, voir [docs/DEPLOIEMENT.md](docs/DEPLOIEMENT.md).
 
 ---
 
 ## Sommaire
 
-1. [Fonctionnalités](#fonctionnalités)
-2. [Démarrage](#démarrage)
-3. [Utiliser le lecteur](#utiliser-le-lecteur)
-4. [Architecture](#architecture)
-5. [Stockage local et limites d’IndexedDB](#stockage-local-et-limites-dindexeddb)
-6. [Brancher un backend ou un stockage S3](#brancher-un-backend-ou-un-stockage-s3)
-7. [Évolution vers une médiathèque](#évolution-vers-une-médiathèque)
-8. [Déploiement](#déploiement)
-9. [Compatibilité et tests](#compatibilité-et-tests)
-10. [Limites connues](#limites-connues)
-11. [Crédits](#crédits)
+1. [Fonctionnalités de l’édition cloud](#fonctionnalités-de-lédition-cloud)
+2. [Architecture et sécurité](#architecture-et-sécurité)
+3. [Coûts](#coûts)
+4. [Développement](#développement)
+5. [Tests](#tests)
+6. [Mise en production, migration, restauration](#mise-en-production-migration-restauration)
+7. [Lecteur de partitions](#lecteur-de-partitions)
+8. [Édition locale (GitHub Pages)](#édition-locale-github-pages)
+9. [Limites connues](#limites-connues)
+10. [Crédits](#crédits)
 
 ---
 
-## Fonctionnalités
+## Fonctionnalités de l’édition cloud
 
-**Importation**
-- PDF, PNG, JPG et JPEG ; plusieurs fichiers à la fois ; glisser-déposer n’importe où dans la fenêtre ou sélection classique (photothèque sur téléphone).
-- Analyse avant validation : vrai format vérifié par les premiers octets (un `.pdf` renommé est refusé), nombre de pages, aperçu de la première page, taille.
-- Titre et artiste proposés à partir du nom de fichier (`Artiste - Titre.pdf`) et des métadonnées PDF, modifiables avant import ; « Appliquer à tous » pour l’artiste.
-- Ajout direct à une collection existante ou nouvelle.
-- Détection des doublons (empreinte SHA-256) : avertissement si le fichier est déjà dans la bibliothèque, second exemplaire écarté s’il est déposé deux fois.
-- Erreurs explicites : format non pris en charge, fichier vide, plus de 100 Mo, PDF endommagé ou protégé par mot de passe, stockage plein.
-- Barre de progression réelle (octets lus puis enregistrés).
+**Import**
+- Glisser-déposer n’importe où dans la fenêtre, ou sélection de fichiers ; plusieurs fichiers à la fois, de toutes catégories.
+- Format réel détecté d’après le contenu (un fichier texte renommé `.mp4` est reconnu comme texte), vérifié une seconde fois par le serveur après l’envoi.
+- Analyse dans le navigateur : durée, résolution, codecs, pistes audio et sous-titres intégrés (MediaInfo) ; étiquettes ID3 et pochettes ; chapitres des M4B ; titre, auteur et couverture des EPUB ; première page des PDF ; date et appareil des photos (EXIF) ; noms « Série S01E02 » regroupés en séries et saisons ; sous-titres SRT ou VTT déposés avec la vidéo.
+- Doublons signalés avant l’envoi, avec « Importer quand même ».
+- Envoi direct vers Cloud Storage, par morceaux, avec progression, débit et temps restant ; pause, reprise et annulation ; reprise au dernier octet reçu après une coupure réseau ou un onglet fermé. Fichiers jusqu’à 100 Go.
 
-**Bibliothèque, favoris, collections**
-- Grille avec aperçu de la première page, ou liste (collections, pages, date d’ajout).
-- Recherche instantanée insensible aux accents, tri (ajout, consultation, titre, artiste, pages), filtres (favoris, type de fichier, collection). L’état est dans l’URL.
-- Favoris par l’étoile ou le menu d’actions.
-- Collections : création, renommage, suppression (les partitions sont conservées), gestion des membres, import direct dans une collection.
-- Menu d’actions : ouvrir, modifier, favoris, collections, retirer de la collection, télécharger l’original, supprimer (avec confirmation).
+**Films et séries**
+- Lecture en streaming depuis Cloud Storage (requêtes HTTP Range) : démarrage immédiat et avance rapide n’importe où, même dans un fichier de plusieurs Go.
+- Reprise à la dernière position, sur n’importe quel appareil ; liste « Reprendre » sur l’accueil ; « À regarder ».
+- Épisode suivant avec compte à rebours, saisons, épisodes vus.
+- Sous-titres, choix de la piste audio, vitesse de lecture, image dans l’image, plein écran, raccourcis clavier (Espace/K, J/L, flèches, F, P, C, M, Maj+N).
+- MP4, WebM et MOV partout ; MKV selon le navigateur. Pour un format non lisible : téléchargement de l’original, ou conversion par la Transcoder API (désactivée par défaut, coût affiché et confirmé à chaque fois).
 
-**Lecteur**
-- Rendu PDF net à la densité de l’écran (PDF.js), images en pleine résolution.
-- Défilement vertical continu, ajustement à la largeur ou à la page entière, zoom 50–400 % (boutons, clavier, Ctrl/⌘ + molette, pincement sur trackpad ou écran tactile) qui garde le point visé sous le doigt.
-- Défilement automatique réglable de 1 à 30 par pas de 0,5. La vitesse est relative à la hauteur de page : le niveau 10 fait défiler une page par minute, sur téléphone comme sur grand écran et à n’importe quel zoom. Chaque partition mémorise sa vitesse.
-- Compte à rebours optionnel (3, 5 ou 10 s) avant le défilement.
-- Commandes discrètes qui disparaissent après quelques secondes d’inactivité ; toucher la partition les fait réapparaître.
-- Plein écran (si le navigateur le permet), écran maintenu allumé (Wake Lock), mode sombre avec pages originales ou inversées.
-- Reprise automatique à la dernière position (page, position dans la page, zoom).
-- Raccourcis clavier compatibles avec les pédales tourne-pages Bluetooth.
+**Musique** : morceaux, albums, artistes, playlists (ordre modifiable), favoris, file d’attente (« Lire ensuite », « Ajouter à la file »), aléatoire, répétition, pochettes, mini-lecteur persistant pendant la navigation, lecteur plein écran, commandes de l’écran verrouillé et des casques (Media Session).
 
-**Paramètres** : thème clair / sombre / automatique, affichage et tri par défaut, vitesse par défaut, compte à rebours, ajustement, apparence des pages en mode sombre, masquage des commandes et délai, reprise de position, écran allumé, espace utilisé, protection contre l’effacement, suppression de toutes les données.
+**Livres** : EPUB (pagination, sommaire, marque-pages, taille du texte, thèmes clair, sépia et sombre, progression) et PDF (zoom, ajustement, pages sombres) ; reprise à la page quittée sur tous les appareils.
 
----
+**Livres audio** : chapitres, vitesse de 0,75× à 3×, reculer de 15 s et avancer de 30 s, minuteur de sommeil (durée ou fin de chapitre, avec fondu), reprise.
 
-## Démarrage
+**Partitions** : l’application de partitions d’origine au complet (défilement automatique, compte à rebours, zoom, pédales Bluetooth), avec ses fichiers dans le cloud.
 
-Prérequis : **Node.js 22.22 ou plus récent** (Node 24 LTS recommandé) et npm.
+**Photos** : classement par mois de prise de vue, visionneuse (clavier, balayage, zoom au double-clic, informations EXIF).
+
+**Vidéos personnelles et documents** : lecture des vidéos, affichage des PDF, images et textes ; autres formats téléchargés.
+
+**Partout** : recherche dans toute la médiathèque, favoris, collections, renommage et modification des informations, téléchargement de l’original par lien temporaire, corbeille de 30 jours (restauration, suppression définitive), préférences synchronisées, thème clair ou sombre, sauvegarde des métadonnées en JSON, migration des partitions de l’édition locale.
+
+## Architecture et sécurité
+
+Firebase Hosting (site), Firebase Authentication (Google), Firestore et Cloud Storage à Paris (europe-west9), Cloud Functions 2e génération pour les opérations sensibles, Transcoder API en option. Les fichiers vont directement du navigateur à Cloud Storage, et inversement : ils ne transitent jamais par un serveur.
+
+- Médiathèque fermée par défaut : seules les adresses de la liste d’autorisation reçoivent l’accès, vérifié par le serveur et par les règles de sécurité.
+- Chaque utilisateur n’accède qu’à ses données ; aucun fichier public, aucun lien permanent (URL signées de 6 heures pour la lecture, 10 minutes pour le téléchargement).
+- Aucun secret ni clé de compte de service, ni dans le code ni dans le dépôt.
+
+Détails, modèle de données et correspondance avec l’architecture AWS prévue au départ : [docs/ARCHITECTURE-GCP.md](docs/ARCHITECTURE-GCP.md).
+
+## Coûts
+
+Le stockage (0,023 $ par Go et par mois à Paris) et le transfert sortant (0,12 $ par Go lu) représentent plus de 99 % de la facture. Le reste (Firestore, fonctions, hébergement) tient dans les quotas gratuits pour un foyer.
+
+| Volume stocké | Streaming par mois | Estimation mensuelle (HT) |
+| --- | ---: | ---: |
+| 100 Go | 25 Go | 5,28 $ |
+| 1 To | 121 Go | 38,28 $ |
+| 5 To | 383 Go | 164,75 $ |
+| 20 To | 833 Go | 575,50 $ |
+
+Tous les scénarios (100 Go à 20 To), la simulation du streaming, la conversion vidéo et les alertes de budget : [docs/COUTS.md](docs/COUTS.md). Recalcul : `npm run costs -- --stockage 3000 --streaming 400`.
+
+## Développement
+
+Prérequis : Node.js 24, npm ; Java 21 ou plus pour les émulateurs Firebase ; ffmpeg pour les tests de bout en bout.
 
 ```bash
-npm install          # installe les dépendances
-npm run dev          # serveur de développement : http://localhost:5173
-npm run build        # vérification TypeScript + build de production dans dist/
-npm run preview      # sert dist/ : http://localhost:4173
+npm ci && npm ci --prefix functions
+
+npm run dev              # édition locale : http://localhost:5173
+npm run emulators        # émulateurs Firebase (Auth, Firestore, Storage, Functions, Hosting)
+npm run dev:cloud        # édition cloud branchée sur les émulateurs (dans un second terminal)
 ```
 
-Vérifications :
+Les émulateurs utilisent le projet fictif `demo-portee` : aucune ressource Google Cloud n’est contactée. Pour vous autoriser dans l’édition cloud locale : `FIRESTORE_EMULATOR_HOST=127.0.0.1:8085 FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:9099 npm run access -- allow vous@example.com --project demo-portee`.
 
-```bash
-npm run typecheck    # TypeScript (tsc -b)
-npm run lint         # oxlint, échoue au moindre avertissement
-npm run check        # les deux, puis le build de production
-```
+| Commande | Rôle |
+| --- | --- |
+| `npm run typecheck` | TypeScript : application, tests, outils et fonctions |
+| `npm run lint` | oxlint, échoue au moindre avertissement |
+| `npm run build` | build de l’édition locale (`dist/`) |
+| `npm run build:cloud` | build de l’édition cloud (après `node infra/web-config.mjs <projet>`) |
+| `npm test` | règles de sécurité et fonctions sur émulateurs (Vitest) |
+| `npm run test:e2e` | parcours complets dans Chromium sur émulateurs (Playwright) |
+| `npm run costs` | estimation des coûts |
+| `npm run access` | liste des comptes autorisés |
 
-Le site doit être servi en **HTTPS ou depuis `localhost`** pour profiter de toutes les fonctions : détection des doublons (`crypto.subtle`) et écran maintenu allumé (Wake Lock) n’existent pas sur une adresse `http://` du réseau local. Le reste fonctionne.
+## Tests
 
----
+- **`npm test`** (Vitest, émulateurs) : règles Firestore et Storage (isolation, champs autorisés, tailles, types, compteurs en lecture seule), et fonctions (liste d’accès, import préparé puis reprise après interruption vérifiée par SHA-256, refus d’un contenu non conforme, doublons, URL signées et requêtes Range, isolation, corbeille et purge, quota, conversions verrouillées), script `access.mjs`.
+- **`npm run test:e2e`** (Playwright, Chromium, émulateurs, site servi par l’émulateur Hosting avec les en-têtes de production) : connexion et refus d’accès, import de toutes les catégories, film de 600 Mio avec coupure et reprise, streaming et avance rapide par requêtes Range, URL expirée remplacée, tous les lecteurs, synchronisation entre deux appareils, isolation entre comptes, corbeille, migration depuis l’édition locale, puis les écrans principaux sur ordinateur, tablette et téléphone (sans défilement horizontal). Aucune violation de la politique de sécurité du contenu n’est tolérée.
+- **CI** (GitHub Actions) : vérification des types et lint, build GitHub Pages, tests sur émulateurs, à chaque pull request.
 
-## Utiliser le lecteur
+Le détail de ce qui est vérifié, et de ce qui ne peut l’être qu’en production : [docs/TESTS.md](docs/TESTS.md).
+
+## Mise en production, migration, restauration
+
+- [docs/DEPLOIEMENT.md](docs/DEPLOIEMENT.md) : `infra/setup-gcp.sh` (projet, facturation après confirmation, base et bucket à Paris, comptes de service sans clé, budget et alertes), deux réglages dans la console, puis `infra/deploy.sh`.
+- [docs/MIGRATION.md](docs/MIGRATION.md) : copier les partitions de l’édition locale, sans perte et sans doublon.
+- [docs/RESTAURATION.md](docs/RESTAURATION.md) : retour arrière du site et des fonctions, récupération d’un fichier supprimé, restauration de Firestore, export complet.
+
+## Lecteur de partitions
 
 | Action | Clavier | Tactile / souris |
 | --- | --- | --- |
 | Lancer / mettre en pause le défilement | `Espace` | bouton lecture |
-| Avancer d’un écran (s’arrête au début de la page suivante, ne saute jamais de mesure) | `↓` `→` `Page ↓` | glisser |
+| Avancer d’un écran (s’arrête au début de la page suivante) | `↓` `→` `Page ↓` | glisser |
 | Revenir en arrière | `↑` `←` `Page ↑` | glisser |
 | Première / dernière page | `Début` / `Fin` | — |
 | Aller à une page | — | toucher « 3 / 12 » |
-| Accélérer / ralentir | `Maj + ↑` / `Maj + ↓` | boutons `−` `+`, réglage fin en touchant la vitesse |
+| Accélérer / ralentir | `Maj + ↑` / `Maj + ↓` | boutons `−` `+` |
 | Zoom | `+` / `−`, `Ctrl/⌘ + molette` | pincer |
 | Revenir à l’ajustement | `0` | toucher le pourcentage |
 | Plein écran | `F` | bouton en haut à droite |
 | Afficher les raccourcis | `?` | — |
 
-Les pédales Bluetooth envoient en général les flèches ou Page ↑ / Page ↓ : elles avancent et reculent d’un écran.
+Les pédales Bluetooth envoient en général les flèches ou Page ↑ / Page ↓ : elles avancent et reculent d’un écran. La vitesse de défilement est relative à la hauteur de page (le niveau 10 fait défiler une page par minute) et chaque partition mémorise la sienne.
 
----
+## Édition locale (GitHub Pages)
 
-## Architecture
+L’édition locale est l’application de partitions d’origine : aucun compte, aucun serveur, les fichiers restent dans le navigateur (base IndexedDB `portee` : magasins `scores`, `collections`, `blobs`). Elle sert aussi de point de départ à la migration (Paramètres → Sauvegarde → Exporter…).
 
-React 19, TypeScript, Vite 8, Tailwind CSS 4, Motion, Lucide, PDF.js 6 (build « legacy »), Radix UI (accessibilité des dialogues, menus, curseurs), TanStack Query (cache des données asynchrones), React Router, `idb` (IndexedDB), Sonner (notifications).
+Le workflow [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml) la publie sur GitHub Pages à chaque modification de `main`, avec `GITHUB_PAGES=true` : base `/mediatheque/` et `404.html` pour les liens directs. Il faut toujours publier le build (`dist/`), jamais les fichiers du dépôt : le `index.html` du dépôt pointe vers `/src/main.tsx`, ce qui donne un écran blanc.
 
-```
-src/
-├── app/                 Coquille : routes, mise en page, barre latérale, navigation mobile, pages d’erreur
-├── components/          Composants partagés (en-têtes, états vides, logo)
-│   └── ui/              Système de design : boutons, champs, dialogues, menus, curseur, interrupteur…
-├── features/            Une fonctionnalité par dossier
-│   ├── home/            Accueil (recherche, reprise de lecture, ajouts récents, favoris)
-│   ├── library/         Bibliothèque (filtres et tri dans l’URL)
-│   ├── favorites/       Favoris
-│   ├── collections/     Collections et détail d’une collection
-│   ├── import/          Analyse des fichiers, file d’import, glisser-déposer, dialogue
-│   ├── reader/          Lecteur : géométrie, rendu PDF, zoom, défilement, commandes
-│   ├── scores/          Cartes, lignes, grilles, menus d’actions partagés
-│   ├── dialogs/         Dialogues partagés (modifier, supprimer, collections)
-│   └── settings/        Paramètres
-└── lib/
-    ├── storage/         Contrats de stockage + implémentation IndexedDB
-    ├── data/            Hooks TanStack Query (lecture et mutations)
-    ├── settings/        Préférences (localStorage, validées au chargement)
-    ├── pdf/             Chargement à la demande de PDF.js
-    └── …                Formatage, recherche, identifiants, utilitaires
-```
-
-Principes :
-
-- **L’interface ne connaît pas IndexedDB.** Les composants passent par des hooks (`lib/data`), qui appellent l’interface `LibraryStorage` (`lib/storage/types.ts`) fournie par `StorageProvider`. Le seul endroit qui choisit l’implémentation est `createLibraryStorage()` dans `lib/storage/index.ts`.
-- **Métadonnées et fichiers sont séparés.** Les métadonnées (titre, collections, position de lecture…) et les fichiers binaires (`BlobStore`) passent par deux contrats distincts. Les fichiers sont adressés par des clés au format S3 : `scores/<id>/original`, `scores/<id>/thumbnail`.
-- **Chargement à la demande.** Le lecteur, PDF.js, le dialogue d’import, les paramètres et les animations sont dans des fichiers séparés, téléchargés seulement quand on en a besoin.
-- **Lecteur.** La géométrie des pages est calculée dans `features/reader/layout.ts` et reproduite en CSS avec une seule variable d’échelle (`--s`) : un zoom ne modifie qu’une propriété, sans nouveau rendu React. Les pages hors de l’écran libèrent leur canvas : sur un PDF de 160 pages, deux canvas au plus existent en même temps.
-- **Palette verrouillée.** La palette Tailwind par défaut est supprimée (`src/index.css`) : seules les teintes noir, blanc et gris du thème existent, aucune couleur ne peut apparaître par erreur.
-
----
-
-## Stockage local et limites d’IndexedDB
-
-Base IndexedDB `portee`, version 1 :
-
-| Magasin | Contenu |
-| --- | --- |
-| `scores` | métadonnées des partitions (index par empreinte et par collection) |
-| `collections` | collections |
-| `blobs` | fichiers originaux et vignettes (clés `scores/<id>/…`) |
-
-Les préférences sont dans `localStorage` (clé `portee:settings`).
-
-**À savoir avant de s’y fier au quotidien :**
-
-- **Les données appartiennent à un navigateur sur un appareil.** Rien n’est synchronisé : Chrome et Safari, ou l’ordinateur et le téléphone, ont chacun leur bibliothèque.
-- **Effacer les données du site les supprime définitivement** (« Effacer l’historique », « Données de site », nettoyeurs). En navigation privée, tout disparaît à la fermeture de la fenêtre.
-- **Le navigateur peut effacer seul les données d’un site** quand l’espace disque manque, en commençant par les sites les moins récemment utilisés ([MDN](https://developer.mozilla.org/en-US/docs/Web/API/Storage_API/Storage_quotas_and_eviction_criteria)). Le bouton **Paramètres › Stockage › Protection contre l’effacement** demande le mode persistant (`navigator.storage.persist()`), qui exclut le site de ce nettoyage. Chrome et Firefox l’accordent selon leurs propres critères ; Firefox peut demander une autorisation.
-- **Safari est plus strict.** Son anti-pistage peut effacer tout le stockage d’un site après 7 jours d’utilisation de Safari sans interaction avec ce site. Depuis Safari 17, un site peut utiliser jusqu’à 60 % du disque, et le mode persistant est accordé selon des critères comme l’ajout à l’écran d’accueil ([WebKit](https://webkit.org/blog/14403/updates-to-storage-policy/)). Sur iPhone et iPad, **ajouter le site à l’écran d’accueil** est la meilleure protection.
-- **Quotas.** L’espace utilisé et disponible est affiché dans les paramètres. Si le stockage est plein, l’import s’arrête avec un message clair et rien n’est enregistré à moitié.
-- **Gardez vos fichiers originaux** ailleurs (dossier, disque, cloud) tant que la bibliothèque n’est que locale. Chaque partition peut être re-téléchargée depuis son menu.
-
-Fiabilité vérifiée : les fichiers et la position de lecture survivent au rechargement et au redémarrage du navigateur (profil sur disque). Une écriture qui échoue (stockage plein) ne laisse ni partition incomplète ni fichier orphelin. La suppression efface aussi les fichiers.
-
----
-
-## Brancher un backend ou un stockage S3
-
-Rien dans l’interface n’est à modifier.
-
-1. **Fichiers sur un stockage objet compatible S3** (AWS S3, Cloudflare R2, MinIO, Scaleway…) : écrire une classe qui implémente `BlobStore` (`put`, `get`, `delete`, `clear`), par exemple avec des URL pré-signées délivrées par votre API, puis la passer à `IndexedDbLibraryStorage` à la place d’`IndexedDbBlobStore`. Les clés sont déjà au format objet.
-2. **Métadonnées sur un serveur** : implémenter `LibraryStorage` en appelant votre API (REST ou GraphQL), puis la renvoyer depuis `createLibraryStorage()`. Les erreurs doivent être converties en `StorageError` (`not-found`, `quota-exceeded`, `unavailable`, `conflict`) pour garder les messages actuels.
-3. Les hooks TanStack Query gèrent déjà le caractère asynchrone (états de chargement, mises à jour optimistes, invalidation). Pour un serveur, retirer `networkMode: 'always'` dans `lib/data/queryClient.ts` afin de profiter de la gestion hors ligne.
-
-Pour une synchronisation multi-appareils, une approche simple consiste à garder IndexedDB comme cache local et à synchroniser avec le serveur en arrière-plan. Ce n’est pas implémenté.
-
----
-
-## Évolution vers une médiathèque
-
-Le projet reste volontairement centré sur les partitions de guitare. La structure permet d’ajouter d’autres types de contenus (films, séries, musique, livres, photos, documents) sans reconstruire le site :
-
-- **Navigation** : les sections sont décrites dans `app/navigation.ts` et les routes dans `app/router.tsx`. Une nouvelle section, c’est une entrée et une route.
-- **Fonctionnalités** : chaque type de contenu aurait son dossier dans `features/`, avec sa propre page de consultation. Le lecteur de partitions est l’équivalent spécialisé de ce qu’un lecteur vidéo ou une liseuse serait pour leur type.
-- **Stockage** : un nouveau type ajoute un contrat dans `lib/storage/types.ts` et un magasin IndexedDB via une migration versionnée (`if (oldVersion < 2) { … }` dans `indexeddb/database.ts`). Les fichiers réutilisent le même `BlobStore`, sous un autre préfixe de clé (`movies/<id>/…`).
-- **Interface** : boutons, dialogues, menus, champs, états vides, vignettes à chargement différé et thème clair/sombre sont génériques et réutilisables tels quels.
-- **Nom** : il est centralisé dans `lib/config.ts` (`APP_NAME`), en plus du titre de `index.html` et de `public/favicon.svg`.
-
-Les collections ne référencent aujourd’hui que des partitions (`collectionIds` sur chaque partition). Des collections mixtes demanderaient une table de liaison générique : c’est la seule évolution de modèle prévisible.
-
----
-
-## Déploiement
-
-`npm run build` produit un site statique dans `dist/`, hébergeable partout (Netlify, Vercel, Cloudflare Pages, S3 + CloudFront, Nginx…). Aucun choix d’hébergement n’est imposé, mais deux points sont à respecter :
-
-- **Retour vers `index.html`** pour les adresses inconnues (application monopage) : sans cette règle, recharger `/bibliotheque` renvoie une erreur 404. `npm run preview` le fait déjà.
-- **HTTPS** (voir [Démarrage](#démarrage)).
-
-### GitHub Pages
-
-Le site public est à l’adresse `https://aure58500-pixel.github.io/mediatheque/`. Le workflow [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml) le reconstruit et le publie à chaque modification de `main` (source « GitHub Actions » dans Settings → Pages). Chaque pull request est vérifiée (TypeScript, lint, build) sans être publiée.
-
-Il faut toujours publier le **build** (`dist/`), jamais les fichiers du dépôt tels quels : le `index.html` du dépôt pointe vers `/src/main.tsx`, que le navigateur ne sait pas exécuter, ce qui donne un écran blanc.
-
-GitHub Pages impose deux adaptations, activées par la variable `GITHUB_PAGES=true` au moment du build :
-
-- **Sous-chemin** : le site vit sous `/mediatheque/`. La base Vite devient `/<nom du dépôt>/` (lue dans `GITHUB_REPOSITORY`, fournie par GitHub Actions, `mediatheque` par défaut). Le routeur, les ressources, le worker et les fichiers de PDF.js utilisent tous cette base.
-- **Liens directs** : GitHub Pages ne sait pas renvoyer les adresses inconnues vers `index.html`. Le build publie donc aussi `index.html` sous le nom `404.html` : ouvrir ou recharger `/mediatheque/bibliotheque` démarre l’application normalement.
-
-Pour un autre sous-dossier ou un domaine personnalisé, `BASE_PATH` remplace la base calculée (`BASE_PATH=/` pour un domaine à la racine). Les données IndexedDB sont propres à chaque origine : la bibliothèque créée sur `localhost` n’apparaît pas sur le site en ligne, et inversement.
-
----
-
-## Compatibilité et tests
-
-Navigateurs visés (contraints par PDF.js « legacy ») : Chrome / Edge 125+, Firefox ESR, **Safari 18+** sur macOS, iPadOS et iOS ([FAQ PDF.js](https://github.com/mozilla/pdf.js/wiki/Frequently-Asked-Questions)).
-
-Tests réalisés avec **Chromium sans interface (Playwright)**, sur de vraies partitions du [Mutopia Project](https://www.mutopiaproject.org/) :
-
-- bureau 1440 × 900, tablette 820 × 1180 et 1180 × 820 (émulation tactile), téléphone 390 × 844 (émulation tactile, densité 3) ;
-- import par sélection et par glisser-déposer ; erreurs (faux PDF, fichier vide, GIF, TXT, PDF tronqué, fichier de 101 Mo) ; doublons ; stockage plein simulé ;
-- PDF de 160 pages et 45 Mo : premier rendu en moins de 0,4 s, deux canvas en mémoire au plus, 20 s de défilement automatique sans image saccadée ;
-- vitesse mesurée à 0,2 % près de la valeur attendue ; zoom par pincement ; plein écran ; masquage des commandes ; compte à rebours ;
-- persistance après redémarrage complet du navigateur.
-
-**Non testés sur appareil réel** : Safari (macOS, iPhone, iPad), Firefox, et le pincement sur un vrai écran tactile (émulé ici par des événements tactiles). Une vérification rapide sur un iPad avant un usage sur scène est recommandée.
-
----
+À savoir sur le stockage dans le navigateur : les données appartiennent à un navigateur sur un appareil ; effacer les données du site les supprime ; le navigateur peut les effacer quand le disque est plein (Paramètres › Stockage › Protection contre l’effacement réduit ce risque) ; Safari peut effacer le stockage d’un site inutilisé pendant 7 jours. Exportez une sauvegarde régulièrement, ou passez à l’édition cloud.
 
 ## Limites connues
 
-- Données locales à un navigateur, sans sauvegarde automatique ni synchronisation (voir [Stockage local](#stockage-local-et-limites-dindexeddb)).
-- Taille maximale de 100 Mo par fichier, pour rester confortable en mémoire sur téléphone.
-- PDF protégés par mot de passe non pris en charge.
-- Une image importée devient une partition d’une page : plusieurs photos ne peuvent pas encore être regroupées en une seule partition.
-- Le plein écran n’existe pas sur iPhone (limite de Safari) : le bouton y est masqué, et le masquage automatique des commandes offre un affichage épuré.
-- À la densité 1 (écrans non Retina), la position de défilement est arrondie au pixel par le navigateur : aux vitesses lentes, le défilement avance par pas d’un pixel.
-- Le texte des PDF n’est pas sélectionnable (rendu en image, plus rapide et inutile pour une partition).
-
----
+- **Production non testée** : tous les tests tournent sur les émulateurs Firebase. L’expiration réelle des URL signées, la signature par IAM, la configuration CORS du bucket, la connexion Google réelle et les quotas réels ne seront vérifiés qu’après le déploiement (liste de contrôle dans [docs/DEPLOIEMENT.md](docs/DEPLOIEMENT.md)).
+- **Navigateurs testés** : Chromium uniquement. Safari (macOS, iPhone, iPad) et Firefox ne sont pas testés sur appareil réel.
+- **Formats vidéo** : MKV, AVI et HEVC dépendent du navigateur ; la conversion est payante et désactivée par défaut. HEIC ne s’affiche que dans Safari.
+- **Hors ligne** : la liste de la médiathèque reste disponible sans réseau dans un onglet déjà ouvert, mais l’application ne se lance pas sans connexion, et les fichiers ne sont pas mis en cache pour une lecture hors ligne.
+- **Retrait d’un compte** : effectif au plus tard une heure après (durée de vie du jeton).
+- **Une région** : les données sont à Paris, sans réplication dans une autre région ; la protection repose sur la suppression réversible de 7 jours, les sauvegardes Firestore quotidiennes et vos propres exports.
+- **Édition locale** : 100 Mo par fichier, PDF protégés par mot de passe non pris en charge, plein écran absent sur iPhone.
 
 ## Crédits
 
-- [PDF.js](https://mozilla.github.io/pdf.js/) — Mozilla, licence Apache 2.0.
-- [Inter](https://rsms.me/inter/) — Rasmus Andersson, licence SIL Open Font.
-- [Lucide](https://lucide.dev/) — licence ISC. [Radix UI](https://www.radix-ui.com/) — licence MIT.
-- Partitions utilisées pour les tests (non incluses) : [Mutopia Project](https://www.mutopiaproject.org/), domaine public / Creative Commons.
+- [PDF.js](https://mozilla.github.io/pdf.js/) — Mozilla, Apache 2.0. [epub.js](https://github.com/futurepress/epub.js) — BSD-2-Clause. [hls.js](https://github.com/video-dev/hls.js) — Apache 2.0. [MediaInfo](https://mediaarea.net/fr/MediaInfo) / mediainfo.js — BSD-2-Clause. [exifr](https://github.com/MikeKovarik/exifr) — MIT. [fflate](https://github.com/101arrowz/fflate) — MIT.
+- [Inter](https://rsms.me/inter/) — Rasmus Andersson, SIL Open Font License. [Lucide](https://lucide.dev/) — ISC. [Radix UI](https://www.radix-ui.com/) — MIT.
+- SDK Firebase et Firebase Admin — Google, Apache 2.0.
+- Les médias utilisés par les tests sont générés (`tests/e2e/fixtures.mjs`) : mires, tonalités et textes synthétiques.
