@@ -12,6 +12,20 @@ dist
 dist-ssr
 *.local
 
+# Firebase / Google Cloud (generated files, emulator data, local overrides)
+.firebase/
+firebase-debug*.log
+firestore-debug.log
+ui-debug.log
+emulator-data/
+functions/lib/
+functions/src/shared/
+functions/.env.local
+.runtimeconfig.json
+*.credentials.json
+.gcp/
+test-results/
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json

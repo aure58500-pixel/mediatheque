@@ -1,0 +1,22 @@
+{
+  "indexes": [],
+  "fieldOverrides": [
+    {
+      "collectionGroup": "media",
+      "fieldPath": "expiresAt",
+      "ttl": true,
+      "indexes": []
+    },
+    { "collectionGroup": "media", "fieldPath": "description", "indexes": [] },
+    { "collectionGroup": "media", "fieldPath": "chapters", "indexes": [] },
+    { "collectionGroup": "media", "fieldPath": "tracks", "indexes": [] },
+    { "collectionGroup": "media", "fieldPath": "technical", "indexes": [] },
+    { "collectionGroup": "media", "fieldPath": "bookmarks", "indexes": [] },
+    { "collectionGroup": "media", "fieldPath": "progress", "indexes": [] },
+    { "collectionGroup": "media", "fieldPath": "reading", "indexes": [] },
+    { "collectionGroup": "media", "fieldPath": "preferences", "indexes": [] },
+    { "collectionGroup": "media", "fieldPath": "conversion", "indexes": [] },
+    { "collectionGroup": "playlists", "fieldPath": "itemIds", "indexes": [] },
+    { "collectionGroup": "series", "fieldPath": "description", "indexes": [] }
+  ]
+}

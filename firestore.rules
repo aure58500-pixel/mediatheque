@@ -1,0 +1,179 @@
+rules_version = '2';
+
+// Portée — Cloud Firestore security rules.
+//
+// Everything is private: a document is only reachable by its owner, signed in
+// with a verified Google account that holds the `portee` access claim (granted
+// by the activateAccess function to allow-listed emails). Documents that need
+// server-side checks (media creation, deletion, usage, quotas) can only be
+// written by the Cloud Functions, which bypass these rules.
+//
+// Every client write must stamp `syncedAt` with the server time: other devices
+// fetch only documents whose `syncedAt` changed since their last sync.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function hasAccess() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.portee == true;
+    }
+
+    function isOwner(uid) {
+      return hasAccess() && request.auth.uid == uid;
+    }
+
+    function stamped(data) {
+      return data.syncedAt == request.time && data.updatedAt is number;
+    }
+
+    function optString(data, key, max) {
+      return !(key in data) || data[key] == null || (data[key] is string && data[key].size() <= max);
+    }
+
+    function optNumber(data, key) {
+      return !(key in data) || data[key] == null || data[key] is number;
+    }
+
+    function optList(data, key, max) {
+      return !(key in data) || (data[key] is list && data[key].size() <= max);
+    }
+
+    function optMap(data, key, maxKeys) {
+      return !(key in data) || data[key] == null || (data[key] is map && data[key].size() <= maxKeys);
+    }
+
+    function softDeletable(data) {
+      return !('deletedAt' in data) || data.deletedAt == null || data.deletedAt is number;
+    }
+
+    // ── Profile and synced settings ──────────────────────────────────────
+    match /users/{uid} {
+      allow get: if isOwner(uid);
+      allow list, create, delete: if false;
+      allow update: if isOwner(uid)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['settings', 'lastSeenAt', 'syncedAt'])
+        && request.resource.data.syncedAt == request.time
+        && request.resource.data.settings is map
+        && request.resource.data.settings.size() <= 60
+        && optNumber(request.resource.data, 'lastSeenAt');
+
+      // ── Media metadata (files live in Cloud Storage) ───────────────────
+      match /media/{mediaId} {
+        allow read: if isOwner(uid);
+        // Created by prepareUpload, deleted (tombstoned) by purgeMedia.
+        allow create, delete: if false;
+        allow update: if isOwner(uid) && validMediaUpdate();
+      }
+
+      // ── Collections (scores, books, photo albums…) ─────────────────────
+      match /collections/{collectionId} {
+        allow read: if isOwner(uid);
+        allow create, update: if isOwner(uid) && validCollection(request.resource.data);
+        allow delete: if false;
+      }
+
+      // ── Music playlists ────────────────────────────────────────────────
+      match /playlists/{playlistId} {
+        allow read: if isOwner(uid);
+        allow create, update: if isOwner(uid) && validPlaylist(request.resource.data);
+        allow delete: if false;
+      }
+
+      // ── TV series (episodes are media documents pointing to a series) ──
+      match /series/{seriesId} {
+        allow read: if isOwner(uid);
+        allow create, update: if isOwner(uid) && validSeries(uid, seriesId, request.resource.data);
+        allow delete: if false;
+      }
+
+      // ── Server-managed counters (conversion quota…) ────────────────────
+      match /private/{document} {
+        allow read: if isOwner(uid);
+        allow write: if false;
+      }
+    }
+
+    function validMediaUpdate() {
+      let before = resource.data;
+      let after = request.resource.data;
+      return before.status != 'purged'
+        && after.diff(before).affectedKeys().hasOnly([
+          'title', 'subtitle', 'description', 'year', 'genres', 'tags', 'collectionIds',
+          'favoritedAt', 'watchlistAt', 'lastOpenedAt', 'progress', 'reading', 'autoScrollSpeed',
+          'deletedAt', 'updatedAt', 'syncedAt',
+          'artist', 'album', 'albumArtist', 'trackNumber', 'discNumber',
+          'author', 'narrator', 'seriesId', 'season', 'episode',
+          'bookmarks', 'chapters', 'preferences', 'takenAt', 'camera'
+        ])
+        && stamped(after)
+        && after.title is string && after.title.size() > 0 && after.title.size() <= 300
+        && optString(after, 'subtitle', 300)
+        && optString(after, 'description', 5000)
+        && optString(after, 'artist', 300)
+        && optString(after, 'album', 300)
+        && optString(after, 'albumArtist', 300)
+        && optString(after, 'author', 300)
+        && optString(after, 'narrator', 300)
+        && optString(after, 'seriesId', 64)
+        && optString(after, 'camera', 120)
+        && optNumber(after, 'year')
+        && optNumber(after, 'favoritedAt')
+        && optNumber(after, 'watchlistAt')
+        && optNumber(after, 'lastOpenedAt')
+        && optNumber(after, 'autoScrollSpeed')
+        && optNumber(after, 'trackNumber')
+        && optNumber(after, 'discNumber')
+        && optNumber(after, 'season')
+        && optNumber(after, 'episode')
+        && optNumber(after, 'takenAt')
+        && softDeletable(after)
+        && optList(after, 'collectionIds', 100)
+        && optList(after, 'genres', 20)
+        && optList(after, 'tags', 50)
+        && optList(after, 'bookmarks', 1000)
+        && optList(after, 'chapters', 2000)
+        && optMap(after, 'progress', 20)
+        && optMap(after, 'reading', 20)
+        && optMap(after, 'preferences', 20);
+    }
+
+    function validCollection(data) {
+      return data.keys().hasOnly(['name', 'kind', 'createdAt', 'updatedAt', 'syncedAt', 'deletedAt'])
+        && data.name is string && data.name.size() > 0 && data.name.size() <= 80
+        && optString(data, 'kind', 20)
+        && data.createdAt is number
+        && stamped(data)
+        && softDeletable(data);
+    }
+
+    function validPlaylist(data) {
+      return data.keys().hasOnly(['name', 'description', 'itemIds', 'createdAt', 'updatedAt', 'syncedAt', 'deletedAt'])
+        && data.name is string && data.name.size() > 0 && data.name.size() <= 120
+        && optString(data, 'description', 1000)
+        && data.itemIds is list && data.itemIds.size() <= 5000
+        && data.createdAt is number
+        && stamped(data)
+        && softDeletable(data);
+    }
+
+    function validSeries(uid, seriesId, data) {
+      return data.keys().hasOnly(['title', 'year', 'description', 'genres', 'posterPath', 'createdAt', 'updatedAt', 'syncedAt', 'deletedAt'])
+        && data.title is string && data.title.size() > 0 && data.title.size() <= 300
+        && optNumber(data, 'year')
+        && optString(data, 'description', 5000)
+        && optList(data, 'genres', 20)
+        && (!('posterPath' in data) || data.posterPath == null
+            || data.posterPath == 'users/' + uid + '/thumbnails/series-' + seriesId + '.webp')
+        && data.createdAt is number
+        && stamped(data)
+        && softDeletable(data);
+    }
+
+    // Allow lists, limits and anything else: server only.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

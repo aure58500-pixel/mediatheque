@@ -1,0 +1,6 @@
+{
+  "projects": {
+    "default": "demo-portee",
+    "emulator": "demo-portee"
+  }
+}
