@@ -11,11 +11,11 @@ const pdfjsAssets = ['cmaps', 'standard_fonts', 'wasm', 'iccs'] as const
  * and cannot rewrite unknown URLs to index.html. With GITHUB_PAGES=true:
  *  - the base path becomes /<repo>/ (taken from GITHUB_REPOSITORY, set by GitHub Actions);
  *  - index.html is also published as 404.html, so that reloading or opening a deep
- *    link (/portee/bibliotheque, /portee/partition/…) still starts the application.
+ *    link (/mediatheque/bibliotheque, /mediatheque/partition/…) still starts the application.
  * BASE_PATH overrides the base path for any other host (e.g. BASE_PATH=/ for a custom domain).
  */
 const githubPages = process.env.GITHUB_PAGES === 'true'
-const repository = process.env.GITHUB_REPOSITORY?.split('/')[1] ?? 'portee'
+const repository = process.env.GITHUB_REPOSITORY?.split('/')[1] ?? 'mediatheque'
 const base = process.env.BASE_PATH ?? (githubPages ? `/${repository}/` : '/')
 
 function spaFallbackFor404(): Plugin {

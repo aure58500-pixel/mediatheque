@@ -1,0 +1,72 @@
+# Vérifie chaque modification et publie le site sur GitHub Pages.
+#
+# - Pull request : vérification TypeScript, lint et build (rien n’est publié).
+# - Push sur main (ou lancement manuel) : mêmes vérifications, puis publication
+#   du build sur GitHub Pages (Settings → Pages → Source : « GitHub Actions »).
+#
+# Seul le dossier dist/ produit par Vite est publié : les fichiers du dépôt
+# tels quels donneraient un écran blanc (index.html pointe vers /src/main.tsx).
+name: Build et déploiement
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Vérifications et build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Installation des dépendances
+        run: npm ci
+
+      - name: Vérification TypeScript
+        run: npm run typecheck
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Build GitHub Pages
+        run: npx vite build
+        env:
+          # Base /<dépôt>/ et 404.html (liens directs) : voir vite.config.ts.
+          GITHUB_PAGES: 'true'
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist
+
+  deploy:
+    name: Publication sur GitHub Pages
+    needs: build
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      # Droits limités à ce job : publier sur GitHub Pages.
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    concurrency:
+      group: github-pages
+      cancel-in-progress: false
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

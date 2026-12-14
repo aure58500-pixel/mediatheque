@@ -8,7 +8,7 @@ import { AppShell } from './AppShell'
 import { NotFoundPage, RouteError } from './ErrorPages'
 import { RootLayout } from './RootLayout'
 
-/** “/” locally, “/portee” on GitHub Pages: every route is relative to the deployment path. */
+/** “/” locally, “/mediatheque” on GitHub Pages: every route is relative to the deployment path. */
 const basename = import.meta.env.BASE_URL.replace(/\/+$/, '') || '/'
 
 export const router = createBrowserRouter([
