@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="description" content="Votre bibliothèque personnelle de partitions de guitare." />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#ffffff" />
+    <link rel="icon" type="image/svg+xml" href="/mediatheque/favicon.svg" />
+    <title>Portée</title>
+    <script>
+      // Applique le thème avant le premier rendu pour éviter tout flash.
+      ;(function () {
+        try {
+          var raw = localStorage.getItem('portee:settings')
+          var theme = raw ? JSON.parse(raw).theme : 'system'
+          var dark =
+            theme === 'dark' ||
+            (theme !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches)
+          var root = document.documentElement
+          root.classList.toggle('dark', dark)
+          root.style.colorScheme = dark ? 'dark' : 'light'
+          var meta = document.querySelector('meta[name="theme-color"]')
+          if (meta) meta.setAttribute('content', dark ? '#000000' : '#ffffff')
+        } catch (e) {}
+      })()
+    </script>
+    <script type="module" crossorigin src="/mediatheque/assets/index-B-1mZ3pw.js"></script>
+    <link rel="modulepreload" crossorigin href="/mediatheque/assets/rolldown-runtime-Dl_DZoUm.js">
+    <link rel="modulepreload" crossorigin href="/mediatheque/assets/react-gTZ5daYc.js">
+    <link rel="modulepreload" crossorigin href="/mediatheque/assets/SwitchLayoutGroupContext-D7YIYErh.js">
+    <link rel="modulepreload" crossorigin href="/mediatheque/assets/Field-CBbwlGuy.js">
+    <link rel="stylesheet" crossorigin href="/mediatheque/assets/index-CQA15Iio.css">
+  </head>
+  <body>
+    <div id="root"></div>
+    <noscript>Portée a besoin de JavaScript pour fonctionner.</noscript>
+  </body>
+</html>

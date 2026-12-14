@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <style>
+    .bg { fill: #0a0a0a } .fg { fill: #fafafa } .line { stroke: #fafafa }
+    @media (prefers-color-scheme: dark) { .bg { fill: #fafafa } .fg { fill: #0a0a0a } .line { stroke: #0a0a0a } }
+  </style>
+  <rect class="bg" width="32" height="32" rx="8.5"/>
+  <g class="line" stroke-width="1" stroke-linecap="round" opacity="0.32">
+    <path d="M7 8.5h18M7 12.25h18M7 16h18M7 19.75h18M7 23.5h18"/>
+  </g>
+  <path class="line" d="M13.45 13.6V26" stroke-width="1.9" stroke-linecap="round"/>
+  <ellipse class="fg" cx="17.6" cy="13.9" rx="4.3" ry="3.15" transform="rotate(-20 17.6 13.9)"/>
+</svg>
